@@ -1,0 +1,120 @@
+classDiagram
+  direction TB
+
+  class BioMol3D {
+    <<module · IIFE window.BioMol3D>>
+    +init() void
+    +resize() void
+    +DATA : Item[28]
+    +_internal : Geom   %% 仅用于 QA，暴露纯函数
+    ______ 新增接口 ______
+    +loadPdbId(id:String) void
+    +handleFile(file:File) void
+    +renderUpload(item:Item) void
+    +onPick(atom, shape) void
+    +handlePick(atom) void
+    +clearPick() void
+    +addMeasurement(atom) void
+    +drawMeasurement() void
+    +clearMeasure() void
+    +computeHBonds() void
+    +computeContacts() void
+    +togglePick() void
+    +toggleMeasure() void
+    +toggleHBond() void
+    +toggleContact() void
+    +clearAnalysisOverlays() void
+    +ensureFileInput() void
+    +ensureSource(item) void
+    +detectFmt(name:String) fmt
+  }
+
+  class Item {
+    <<data · 既有的 DATA 条目 + 新字段>>
+    +label : String
+    +kind : 'sdf' | 'pdb'
+    +sdf : String   %% 内嵌 SDF（仅 preset）
+    +pdbId : String %% 仅 pdb
+    +text : String  %% 上传时保存原始文本
+    +fmt : 'pdb'|'sdf'|'mol2'  %% 上传时
+    +source : '预设'|'搜索'|'上传'  %% 新增
+    +fileName : String   %% 上传时显示
+    +big : Boolean
+    +method : String
+    +summary : String
+  }
+
+  class Atom {
+    <<3Dmol atom 对象 · 拾取回调参数>>
+    +serial : Number
+    +elem : String
+    +x : Number
+    +y : Number
+    +z : Number
+    +resi : Number
+    +resn : String
+    +chain : String
+    +atom : String   %% 原子名
+    +hetflag : Boolean
+    +bonds : Atom[]  %% 键连的相邻原子
+  }
+
+  class InteractionState {
+    <<runtime 状态位 + 注册表>>
+    +pickOn : Boolean = false
+    +measureOn : Boolean = false
+    +hbondOn : Boolean = false
+    +contactOn : Boolean = false
+    +measureAtoms : Atom[] = []
+    +overlay : OverlayRegistry
+  }
+
+  class OverlayRegistry {
+    <<shape/label 引用表，用于精准 remove>>
+    +pick : OverlayRef[]
+    +measure : OverlayRef[]
+    +hbond : OverlayRef[]
+    +contact : OverlayRef[]
+  }
+
+  class OverlayRef {
+    <<{kind, isLabel, obj}>>
+    +kind : 'pick'|'measure'|'hbond'|'contact'
+    +isLabel : Boolean
+    +obj : Object   %% viewer.addLine/Sphere/Label 返回值
+  }
+
+  class Geom {
+    <<纯函数 · 可单测>>
+    +dist3(a, b) Number
+    +angleDeg(d, h, a) Number
+    +detectFmt(name) fmt
+    +findHBonds(model, opts) HBondEdge[]
+    +findContacts(model, opts) ContactEdge[]
+  }
+
+  class HBondEdge {
+    <<氢键边>>
+    +d : Atom   %% donor 重原子
+    +h : Atom   %% 供体 H
+    +a : Atom   %% acceptor
+    +dist : Number   %% D···A 距离
+    +angle : Number  %% D-H···A 角
+  }
+
+  class ContactEdge {
+    <<近距接触边>>
+    +i : Atom
+    +j : Atom
+    +dist : Number
+  }
+
+  BioMol3D ..> Item : render / renderUpload / loadPdbId
+  BioMol3D ..> InteractionState : 持有 mode 位与注册表
+  BioMol3D ..> Atom : onPick(atom)
+  BioMol3D ..> OverlayRegistry : 增删 overlay
+  BioMol3D ..> Geom : 几何与判定
+  InteractionState o-- OverlayRegistry : 组合
+  Geom ..> HBondEdge : 产出
+  Geom ..> ContactEdge : 产出
+  Item ..> Atom : 由 model.selectedAtoms 得到

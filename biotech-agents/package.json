@@ -1,0 +1,10 @@
+{
+  "name": "biotech-agent",
+  "version": "1.0.0",
+  "description": "生物技术AI智能体 —— 复刻思政学习AI智能体架构，强化 3D 分子/蛋白质结构展示。纯原生 HTML/CSS/JS，零构建步骤。",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}

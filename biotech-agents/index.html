@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#137a57" />
+  <title>生物技术 AI 智能体 · 对话式学习与 3D 结构可视化</title>
+  <meta name="description" content="生物技术 AI 智能体：智能问答、知识图片、3D 分子/蛋白质结构、视频、思维导图、关键词检索与我的学习工具，纯前端响应式站点。" />
+  <!-- 安全加固：内容安全策略。禁止插件(object-src)、限制脚本/样式来源、限定可连接的目标为同源与 HTTPS，
+       从而降低 XSS 与数据外泄风险。内联脚本为本页防闪烁脚本与单文件版的内联 bundle，故允许 unsafe-inline。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; media-src 'self' https: blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <script>
+    /* ==========================================================
+     * 防闪烁脚本（必须位于任何样式表之前）
+     * 目的：在 CSS 应用前同步写定 data-theme，避免深色模式首屏闪白。
+     * 例外说明：设计文档 §6.4 允许此处唯一一次直读 localStorage
+     *           （键 bio.v2.theme，仅存 'auto'|'light'|'dark' 字符串），
+     *           theme.js 初始化后会与 bio.v2.settings.theme 双向同步。
+     * ========================================================== */
+    (function () {
+      try {
+        var raw = localStorage.getItem('bio.v2.theme') || 'auto';
+        // store.js 写入的是 JSON 序列化后的字符串（带引号），这里统一解析成裸字符串；
+        // 同时兼容历史遗留的「无引号」写法，解析失败则回退 auto。
+        try { raw = JSON.parse(raw); } catch (e) { /* 保持原样 */ }
+        var mode = (raw === 'dark' || raw === 'light') ? raw : (
+          (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'
+        );
+        document.documentElement.setAttribute('data-theme', mode);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <!-- 设计令牌必须在 style.css 之前引入 -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- ==========================================================
+       T05 学习工具模块样式（测验 / 笔记 / 收藏 / 学习报告）
+       说明：本轮 T05 的可改文件不含 css/*，故以独立 <style> 块承载，
+             全部颜色一律使用 tokens.css 的 CSS 变量（深色模式自动适配），
+             类名统一加 lrn- 前缀，避免与既有样式冲突。
+       ========================================================== -->
+  <style>
+    .lrn-bar { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-4); }
+    .lrn-grow { flex: 1 1 auto; min-width: 0; }
+    .lrn-label { font-size: var(--fs-sm); color: var(--gray); white-space: nowrap; }
+    .lrn-input, .lrn-select, .lrn-textarea {
+      border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-1);
+      color: var(--ink); padding: 9px 12px; font-family: inherit; font-size: var(--fs-base);
+      outline: none; min-height: 40px; max-width: 100%;
+      transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+    }
+    .lrn-input:focus, .lrn-select:focus, .lrn-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-weak); }
+    .lrn-textarea { width: 100%; min-height: 150px; line-height: var(--lh-snug); resize: vertical; }
+    .lrn-field { margin-bottom: var(--sp-3); }
+    .lrn-field .lrn-input { width: 100%; }
+    .lrn-seg { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); padding: var(--sp-1);
+      background: var(--surface-3); border: 1px solid var(--line); border-radius: var(--radius-pill); }
+    .lrn-seg button, .lrn-seg-btn {
+      border: 0; background: transparent; color: var(--gray); font-family: inherit;
+      font-weight: var(--fw-semibold); font-size: var(--fs-sm); padding: 7px 14px;
+      border-radius: var(--radius-pill); cursor: pointer; min-height: 34px;
+      transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+    }
+    .lrn-seg button.active, .lrn-seg-btn.active { background: var(--surface-1); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
+    .lrn-btn-mini {
+      border: 1px solid var(--line); background: var(--surface-1); color: var(--gray);
+      border-radius: var(--radius-pill); padding: 6px 13px; font-size: var(--fs-xs);
+      font-family: inherit; cursor: pointer; min-height: 32px;
+      transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+    }
+    .lrn-btn-mini:hover { color: var(--accent-ink); border-color: var(--accent); }
+    .lrn-btn-mini.danger:hover { color: var(--danger-ink); border-color: var(--danger); }
+    .lrn-btn-mini[disabled] { opacity: .5; cursor: not-allowed; }
+    .lrn-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card-alt);
+      padding: var(--sp-4); margin-bottom: var(--sp-3); }
+    .lrn-title { font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--ink);
+      margin: 0 0 var(--sp-2); line-height: var(--lh-snug); }
+    .lrn-body { font-size: var(--fs-base); color: var(--ink-soft); line-height: var(--lh-base);
+      white-space: pre-wrap; word-break: break-word; }
+    .lrn-clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .lrn-meta { font-size: var(--fs-xs); color: var(--gray); }
+    .lrn-tag { display: inline-block; font-size: var(--fs-xs); padding: 3px 10px; border-radius: var(--radius-pill);
+      background: var(--surface-3); color: var(--gray); border: 1px solid var(--line); }
+    .lrn-tag.accent { background: var(--accent-weak); color: var(--accent-ink); border-color: var(--accent); }
+    .lrn-row { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+    .lrn-between { justify-content: space-between; }
+    .lrn-actions { margin-top: var(--sp-3); }
+    .lrn-sec { margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+    .lrn-sec > h3 { font-size: var(--fs-lg); color: var(--ink); margin: 0 0 var(--sp-2); }
+    .lrn-progress { height: 6px; background: var(--surface-3); border-radius: var(--radius-pill); overflow: hidden; }
+    .lrn-progress > i { display: block; height: 100%; background: var(--grad); border-radius: var(--radius-pill);
+      transition: width var(--dur-2) var(--ease); }
+    .lrn-opts { margin-top: var(--sp-2); }
+    .lrn-opt { display: block; width: 100%; text-align: left; border: 1px solid var(--line);
+      background: var(--surface-1); color: var(--ink); border-radius: var(--radius-sm);
+      padding: 11px 14px; margin-bottom: var(--sp-2); cursor: pointer; font-family: inherit;
+      font-size: var(--fs-base); line-height: var(--lh-snug);
+      transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
+    .lrn-opt:hover:not([disabled]) { border-color: var(--accent); }
+    .lrn-opt[disabled] { cursor: default; }
+    .lrn-opt.right { background: var(--ok-weak); border-color: var(--ok); color: var(--ok-ink); }
+    .lrn-opt.wrong { background: var(--danger-weak); border-color: var(--danger); color: var(--danger-ink); }
+    /* 多选：复选框外观 + 勾选态 */
+    .lrn-opt.multi { display: flex; align-items: flex-start; gap: 10px; }
+    .lrn-opt.multi .lrn-box { flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong); background: var(--surface-1); color: var(--on-accent);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px; line-height: 1; }
+    .lrn-opt.multi.picked { border-color: var(--accent); background: var(--accent-weak); }
+    .lrn-opt.multi.picked .lrn-box { background: var(--accent); border-color: var(--accent); }
+    /* 填空题 */
+    .lrn-fill { margin-top: var(--sp-2); }
+    .lrn-fill-row { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+    .lrn-fill-idx { flex: 0 0 auto; font-size: var(--fs-sm); color: var(--gray); min-width: 26px; }
+    .lrn-input { flex: 1 1 auto; font-family: inherit; font-size: var(--fs-base); color: var(--ink);
+      background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius-sm);
+      padding: 10px 12px; }
+    .lrn-input:focus { outline: none; border-color: var(--accent); }
+    .lrn-input.ok { background: var(--ok-weak); border-color: var(--ok); color: var(--ok-ink); }
+    .lrn-input.wrong { background: var(--danger-weak); border-color: var(--danger); color: var(--danger-ink); }
+    /* 主观题作答区 */
+    .lrn-subj { margin-top: var(--sp-2); }
+    .lrn-textarea { width: 100%; font-family: inherit; font-size: var(--fs-base); line-height: var(--lh-base);
+      color: var(--ink); background: var(--surface-1); border: 1px solid var(--line);
+      border-radius: var(--radius-sm); padding: var(--sp-3); resize: vertical; }
+    .lrn-textarea:focus { outline: none; border-color: var(--accent); }
+    .lrn-exp { border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--radius-sm);
+      padding: var(--sp-3) var(--sp-4); margin-top: var(--sp-3); font-size: var(--fs-base);
+      line-height: var(--lh-snug); color: var(--ink-soft); }
+    .lrn-exp.ok { border-left-color: var(--ok); }
+    .lrn-exp.no { border-left-color: var(--danger); }
+    .lrn-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: var(--sp-3); margin: var(--sp-4) 0; }
+    .lrn-stat { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: var(--sp-3) var(--sp-2); text-align: center; }
+    .lrn-stat b { display: block; font-size: var(--fs-xl); color: var(--accent-ink); line-height: 1.25; }
+    .lrn-stat span { font-size: var(--fs-xs); color: var(--gray); }
+    .lrn-chart-box { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: var(--sp-4); margin-bottom: var(--sp-4); }
+    .lrn-chart { display: block; width: 100%; height: auto; }
+    .lrn-bar-row { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+    .lrn-bar-name { flex: 0 0 92px; font-size: var(--fs-sm); color: var(--ink-soft);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lrn-bar-svg { flex: 1 1 auto; height: 12px; min-width: 60px; }
+    .lrn-bar-val { flex: 0 0 68px; text-align: right; font-size: var(--fs-sm); color: var(--gray); }
+    .lrn-legend { gap: var(--sp-4); font-size: var(--fs-xs); color: var(--gray); margin-top: var(--sp-2); }
+    .lrn-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .lrn-legend i { display: inline-block; width: 12px; height: 4px; border-radius: var(--radius-pill); }
+    .lrn-group { margin-bottom: var(--sp-4); }
+    .lrn-group-title { font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--gray); margin-bottom: var(--sp-2); }
+    .lrn-tips { margin: 0; padding-left: 20px; list-style: disc; }
+    .lrn-tips li { margin: 6px 0; color: var(--ink-soft); font-size: var(--fs-base); line-height: var(--lh-snug); }
+    .lrn-scroll { max-height: 460px; overflow-y: auto; }
+    @media (max-width: 768px) {
+      .lrn-bar-name { flex-basis: 72px; font-size: var(--fs-xs); }
+      .lrn-bar-val { flex-basis: 56px; font-size: var(--fs-xs); }
+      .lrn-stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+  <!-- 3D 结构查看器（唯一外部依赖）：版本锁定 2.5.5 + SRI 完整性校验，防止 CDN 被劫持注入恶意脚本 -->
+  <script src="https://cdn.jsdelivr.net/npm/3dmol@2.5.5/build/3Dmol-min.js"
+          integrity="sha384-OsczYbldvrHgslr9fFp/i4GiLSeuw9l+QIlv99ITw8soOwXcoGeflFMLg+CU/X1d"
+          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+
+  <!-- ============ 顶部导航（移动端可横向滑动） ============ -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <div class="brand-logo">🧬</div>
+        <span class="brand-text">生物技术 AI 智能体</span>
+      </div>
+      <div class="nav-links" id="navLinks">
+        <a href="#chat" data-view="chat" class="active">智能体问答</a>
+        <a href="#images" data-view="images">知识图片</a>
+        <a href="#3d" data-view="3d">3D结构</a>
+        <a href="#videos" data-view="videos">视频平台</a>
+        <a href="#mindmap" data-view="mindmap">思维导图</a>
+        <a href="#keywords" data-view="keywords">关键词</a>
+        <a href="#learning" data-view="learning">我的学习</a>
+      </div>
+      <!-- 主题三态按钮：☀ 浅色 → 🌙 深色 → 🖥 跟随系统（由 js/theme.js 驱动） -->
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换主题">🖥️</button>
+    </div>
+  </nav>
+
+  <main id="main">
+
+    <!-- ============ 1. 智能体问答（默认首页） ============ -->
+    <section class="view active" id="view-chat">
+      <div class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+          <span class="hero-tag">🧬 生物技术 · AI 智能体</span>
+          <h1>生物技术 <span class="hl">AI 智能体</span></h1>
+          <p class="hero-sub">对话式学习助手：分子生物学、基因工程、蛋白质、细胞、代谢与结构生物学。联网时调用真实大模型，离线回退内置知识库。</p>
+          <div class="hero-stats">
+            <div><div class="stat-num" id="statKb">--</div><div class="stat-label">内置知识点</div></div>
+            <div><div class="stat-num">3D</div><div class="stat-label">分子/蛋白查看</div></div>
+            <div><div class="stat-num">7</div><div class="stat-label">学习板块</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <div class="chat-container">
+          <div class="chat-box" id="chatBox">
+            <div class="chat-welcome" id="chatWelcome">
+              <div class="welcome-logo">🧬</div>
+              <h2>你好，我是生物技术 AI 智能体</h2>
+              <p>你可以问我 DNA、CRISPR、蛋白质、细胞、代谢、生物信息等方面的问题。下方是一些推荐提问 👇</p>
+              <ul class="suggest-list" id="suggestList"></ul>
+            </div>
+            <!-- 消息气泡由 chat.js 动态插入 -->
+          </div>
+          <div class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="输入你的生物技术问题，回车发送…" aria-label="提问输入框" />
+            <button id="sendBtn" class="btn btn-primary">发送</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 2. 知识图片 ============ -->
+    <section class="view" id="view-images">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">概念示意</span>
+          <h2>生物技术知识图片</h2>
+          <p>用内联 SVG 生成的概念示意图（自包含、可离线）。点击卡片进入灯箱，可翻页、缩放并查看权威来源外链。</p>
+        </div>
+        <div class="card-grid" id="imgGrid"><!-- 由 images.js 填充 --></div>
+      </div>
+    </section>
+
+    <!-- ============ 3. 3D 结构 ============ -->
+    <section class="view" id="view-3d">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">三维可视化</span>
+          <h2>3D 分子 / 蛋白质结构</h2>
+          <p>小分子已内嵌 PubChem 的真实三维坐标，离线也能直接渲染；蛋白质与核酸复合物从 RCSB PDB 在线加载，以卡通模型展示。🖱 鼠标拖拽可旋转、滚轮缩放、右键拖拽平移。</p>
+        </div>
+        <div class="mol-layout">
+          <div class="mol-side">
+            <label for="molSelect">选择分子 / 蛋白质</label>
+            <select id="molSelect"><!-- 由 mol3d.js 填充 --></select>
+            <div class="mol-info" id="molInfo"></div>
+          </div>
+          <div class="mol-stage">
+            <div id="molViewer" class="mol-viewer"></div>
+            <div class="mol-spinner" id="molSpinner" hidden><div class="spinner"></div><span>结构加载中…</span></div>
+            <div class="mol-msg" id="molMsg"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 4. 视频平台 ============ -->
+    <section class="view" id="view-videos">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">视频学习</span>
+          <h2>生物技术视频平台</h2>
+          <p>精选公开生物技术课程与科普动画，点击卡片在新窗口打开正规平台资源，边看边学。</p>
+        </div>
+        <div class="card-grid" id="videoGrid"><!-- 由 videos.js 填充 --></div>
+      </div>
+    </section>
+
+    <!-- ============ 5. 思维导图 ============ -->
+    <section class="view" id="view-mindmap">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">知识脉络</span>
+          <h2>生物技术思维导图</h2>
+          <p>中心为「生物技术」，向 12 个一级分支展开，每分支含多个二级主题与三级细分知识点。点击二级节点可下钻查看详情；点击任意节点弹出简介并可「问智能体」直接对话。可用工具栏缩放、适配与全屏。</p>
+        </div>
+        <div class="mm-wrap">
+          <div class="mm-scroll" id="mmScroll"><!-- 由 mindmap.js 填充 SVG --></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6. 关键词 ============ -->
+    <section class="view" id="view-keywords">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">检索入口</span>
+          <h2>生物技术关键词</h2>
+          <p>点击任意关键词即跳转到问答并以该词提问；也可在搜索框实时过滤标签。</p>
+        </div>
+        <div class="kw-search">
+          <input id="kwInput" type="text" placeholder="实时搜索关键词，如 蛋白质 / CRISPR / 线粒体…" aria-label="关键词搜索" />
+          <span class="kw-count" id="kwCount"></span>
+        </div>
+        <div class="kw-cloud" id="kwCloud"><!-- 由 keywords.js 填充 --></div>
+      </div>
+    </section>
+
+    <!-- ============ 7. 我的学习（聚合页：测验 / 笔记 / 收藏 / 学习报告） ============ -->
+    <section class="view" id="view-learning">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">我的学习</span>
+          <h2>我的学习</h2>
+          <p>本地沉淀的学习资产：自测记录与错题本、笔记、收藏索引与阶段性学习报告。数据保存在当前浏览器，支持导出备份。</p>
+        </div>
+
+        <!-- 子标签条：#learning/quiz · #learning/notes · #learning/favs · #learning/report -->
+        <div class="subtabs" id="learningTabs" role="tablist" aria-label="我的学习子板块">
+          <a class="subtab active" href="#learning/quiz" data-sub="quiz" role="tab">测验</a>
+          <a class="subtab" href="#learning/notes" data-sub="notes" role="tab">笔记</a>
+          <a class="subtab" href="#learning/favs" data-sub="favs" role="tab">收藏</a>
+          <a class="subtab" href="#learning/report" data-sub="report" role="tab">学习报告</a>
+          <a class="subtab" href="#learning/kaoyan" data-sub="kaoyan" role="tab">考研专区</a>
+        </div>
+
+        <!--
+         子标签 ↔ 模块渲染容器映射（id 保持不变，其它模块强依赖）：
+           #learning-quiz   → #quizRoot      ← js/quiz.js  （window.BioQuiz）
+           #learning-notes  → #noteList      ← js/notes.js （window.BioNotes.show('notes')）
+           #learning-favs   → #favList       ← js/notes.js （window.BioNotes.show('favs')）
+           #learning-report → #reportCanvas  ← js/report.js（window.BioReport）
+           #learning-kaoyan → #kaoyanRoot    ← js/kaoyan.js（window.BioKaoyan）
+         五个子容器在首次切到对应子标签时由 js/app.js 懒初始化填充（内部 DOM 由各模块自建）。
+        -->
+        <div class="subpanels">
+          <!-- 7.1 测验（由 js/quiz.js 填充：出题配置 / 答题区 / 成绩卡 / 错题本） -->
+          <div class="subpanel active" id="learning-quiz" data-sub="quiz" role="tabpanel">
+            <div id="quizRoot" class="panel-card">
+              <div class="panel-desc">自测模块加载中…（首次点击「测验」子标签时初始化）</div>
+            </div>
+          </div>
+          <!-- 7.2 笔记（由 js/notes.js 填充：CRUD + 搜索 + 导出 + 来源回溯） -->
+          <div class="subpanel" id="learning-notes" data-sub="notes" role="tabpanel">
+            <div id="noteList" class="panel-card">
+              <div class="panel-desc">笔记模块加载中…（首次点击「笔记」子标签时初始化）</div>
+            </div>
+          </div>
+          <!-- 7.3 收藏（由 js/notes.js 填充：问答/知识点/图片/3D/视频/导图 统一索引） -->
+          <div class="subpanel" id="learning-favs" data-sub="favs" role="tabpanel">
+            <div id="favList" class="panel-card">
+              <div class="panel-desc">收藏索引加载中…（首次点击「收藏」子标签时初始化）</div>
+            </div>
+          </div>
+          <!-- 7.4 学习报告（由 js/report.js 填充：内联 SVG 图表 + 规则化建议 + 备份导入导出） -->
+          <div class="subpanel" id="learning-report" data-sub="report" role="tabpanel">
+            <div id="reportCanvas" class="panel-card">
+              <div class="panel-desc">学习报告加载中…（首次点击「学习报告」子标签时初始化）</div>
+            </div>
+          </div>
+          <!-- 7.5 考研专区（由 js/kaoyan.js 填充：教材书目 / 考点体系 / 官方渠道 + 免责声明） -->
+          <div class="subpanel" id="learning-kaoyan" data-sub="kaoyan" role="tabpanel">
+            <div id="kaoyanRoot" class="panel-card">
+              <div class="panel-desc">考研专区加载中…（首次点击「考研专区」子标签时初始化）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner" id="footerText">由 AI 大模型驱动 · 内置生物技术知识点兜底 · 内容仅供参考</div>
+  </footer>
+
+  <!-- 图片放大灯箱 -->
+  <div class="lightbox" id="lightbox" hidden>
+    <div class="lightbox-inner">
+      <button class="lightbox-close" id="lightboxClose" aria-label="关闭">×</button>
+      <div class="lightbox-body" id="lightboxBody"></div>
+      <div class="lightbox-cap" id="lightboxCap"></div>
+    </div>
+  </div>
+
+  <!-- 视频弹层 -->
+  <div class="video-modal" id="videoModal" hidden>
+    <div class="video-modal-inner">
+      <button class="video-modal-close" id="videoModalClose" aria-label="关闭">×</button>
+      <div id="videoModalContent"></div>
+    </div>
+  </div>
+
+  <!-- 思维导图节点信息面板 -->
+  <div class="mm-mask" id="mmMask"></div>
+  <div class="mm-panel" id="mmPanel">
+    <button class="mm-close" id="mmClose" aria-label="关闭">×</button>
+    <h3 id="mmPanelTitle"></h3>
+    <p id="mmPanelDesc"></p>
+    <div class="mm-actions">
+      <button class="btn btn-primary" id="mmAskBtn">问智能体 ›</button>
+    </div>
+  </div>
+
+  <!-- Toast 容器（由 js/ui.js 的 BioUI.toast 自动挂载；此处预置以避免首帧抖动） -->
+  <div class="toast-wrap" id="toastWrap" role="status" aria-live="polite"></div>
+
+  <!-- ============ 脚本：3Dmol 已通过 CDN 在 head 引入；以下为业务模块 ============ -->
+  <!-- 加载顺序（设计文档 §6.6 固化，勿随意调整）：
+       kb → chat → store → ui → theme → stream → 各业务板块 → app.js（永远最后） -->
+  <script src="js/kb.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/stream.js"></script>
+  <script src="js/images.js"></script>
+  <script src="js/mol3d.js"></script>
+  <script src="js/videos.js"></script>
+  <script src="js/mindmap.js"></script>
+  <script src="js/keywords.js"></script>
+  <!-- [T05 已启用] 学习工具三模块 + 导出（顺序：quiz → notes → report → export） -->
+  <script src="js/quiz.js"></script>
+  <script src="js/notes.js"></script>
+  <script src="js/report.js"></script>
+  <script src="js/export.js"></script>
+  <!-- [B4/B8] 考研专区：数据（教材书目 / 考点体系 / 官方渠道 / 免责文案）+ 子页签 UI，须在 app.js 之前 -->
+  <script src="js/kaoyan.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

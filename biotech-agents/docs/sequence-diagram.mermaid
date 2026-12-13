@@ -1,0 +1,135 @@
+%% (a) PDB 搜索加载（LOAD-1，复用 download 写法与超时/失败处理，来源标"搜索"）
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant B as 加载组按钮
+  participant M as BioMol3D
+  participant V as viewer($3Dmol)
+  participant R as RCSB PDB
+  U->>B: 输入 4 位 ID + 点"搜索"(或回车)
+  B->>M: loadPdbId(id)
+  M->>M: 校验 /^[0-9][A-Za-z0-9]{3}$/ → 大写
+  M->>M: item = {kind:'pdb', pdbId, source:'搜索', label:'PDB '+id}
+  M->>M: clearAnalysisOverlays()  %% CLEAN-1
+  M->>M: render(item) → renderPdb(item)
+  M->>V: viewer.clear()
+  M->>V: $3Dmol.download('pdb:'+id, viewer, {format:'pdb', noComputeSecondaryStructure:false}, cb)
+  V->>R: GET 坐标
+  R-->>V: 返回 model（失败也为空 model）
+  V-->>M: cb(model)  %% download 无失败回调
+  M->>M: token 校验 → selectedAtoms({}).length>0 ?
+  alt 原子数>0 成功
+    M->>V: applyStyle() / zoomTo() / render()
+    M->>M: renderInfo(item)  %% 来源=搜索
+    M->>V: if hbondOn computeHBonds(); if contactOn computeContacts()
+  else 原子数=0（离线/失败）
+    M->>M: pdbFail(item, '加载失败…')  %% 给出 RCSB 链接
+  end
+
+%% (b) 文件上传解析（LOAD-2，FileReader + addModel + 原子数>0，来源标"上传"）
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant F as 隐藏 file input
+  participant M as BioMol3D
+  participant V as viewer($3Dmol)
+  U->>F: 选 .pdb/.sdf/.mol2
+  F->>M: handleFile(file)
+  M->>M: 大小检查（>FILE_MAX_BYTES 拒绝）
+  M->>M: fmt = detectFmt(file.name)
+  alt 非允许类型
+    M->>M: showMsg('仅支持 .pdb/.sdf/.mol2', 'err')  %% LOAD-2X
+  else 允许
+    M->>F: FileReader.readAsText()
+    F-->>M: text
+    M->>M: item = {source:'上传', fileName, kind: fmt==='pdb'?'pdb':'sdf', text, fmt}
+    M->>M: clearAnalysisOverlays()
+    M->>M: render(item) → renderUpload(item)
+    M->>V: viewer.clear()
+    M->>V: viewer.addModel(text, fmt)
+    M->>V: selectedAtoms({}).length>0 ?
+    alt 原子数>0 成功
+      M->>V: applyStyle()/zoomTo()/render()
+      M->>M: renderInfo(item)  %% 来源=上传, 文件名
+    else 解析失败
+      M->>M: showMsg('解析失败：未得到原子，请确认文件格式', 'err')
+    end
+  end
+
+%% (c) 拾取标注（PICK-1，亮黄高亮 + 标注，随旋转持久，清除标注）
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant V as viewer
+  participant M as onPick/handlePick
+  participant S as overlay.pick
+  U->>V: 点击原子/残基（pickOn=true）
+  V-->>M: onPick(atom, shape)   %% 全局 click 回调
+  M->>M: if !pickOn return
+  M->>M: atom.resi!=null ? 残基 : 原子
+  alt 残基
+    M->>V: selectedAtoms({resi,chain}) 求质心
+    M->>S: addOverlaySphere(质心, 黄, opacity .4) + addOverlayLabel(resn+resi+chain)
+  else 原子
+    M->>S: addOverlaySphere(atom xyz, 黄) + addOverlayLabel(elem + xyz)
+  end
+  M->>V: render()  %% overlay 为模型坐标，旋转自动跟随
+  Note over S: 清除标注 → clearPick() 遍历 overlay.pick 精准 removeShape/removeLabel
+
+%% (d) 测量（MEAS-1，拾取 2/3/4 点 → 距离/角度/二面角，白色连线 + 序号 + 数值）
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant V as viewer
+  participant M as onPick/addMeasurement
+  participant S as overlay.measure
+  U->>V: 点击第 n 个原子（measureOn=true）
+  V-->>M: onPick(atom)
+  M->>M: if !measureOn return
+  M->>M: measureAtoms.push(atom)  %% 模型坐标 .x/.y/.z
+  M->>M: drawMeasurement()
+  M->>S: 清空旧 measure overlay
+  alt 2 点
+    M->>S: 白线 p1-p2 + 中点标签 dist(Å) + 序号 1/2
+  else 3 点
+    M->>S: 白线 p1-p2,p2-p3 + 标签 距离 + 角度(°)
+  else 4 点
+    M->>S: 白线 p1-p2,p2-p3,p3-p4 + 距离+角度+二面角(°)
+  end
+  M->>V: render()
+  Note over S: 清除测量 → clearMeasure() 复位 measureAtoms=[] 并 remove
+
+%% (e) 氢键 / 接触开关（HBOND-1 / HBOND-2，与表示法/配色叠加不冲突）
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant B as toggle 按钮
+  participant M as toggleHBond/toggleContact
+  participant G as Geom
+  participant V as viewer
+  U->>B: 点 氢键/接触（aria-pressed 切换）
+  B->>M: toggleHBond()
+  alt 开启
+    M->>G: findHBonds(model)  %% D-A≤3.5 & D-H···A≥120°
+    G-->>M: HBondEdge[]
+    M->>V: 每条边 addOverlayLine(青, dashed) → overlay.hbond
+    M->>M: 若 contactOn 同理 computeContacts()(灰虚线, ≤4.0 & 无键)
+  else 关闭
+    M->>M: 遍历 overlay.hbond 精准 remove
+  end
+  Note over V: applyStyle() 只 setStyle + removeAllSurfaces，不删 shapes → 叠加保留
+
+%% (f) 切换结构清理（CLEAN-1：自动清除上一结构的标注与测量）
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant M as render(item)
+  participant V as viewer
+  U->>M: 选新结构 / 搜新 PDB / 传新文件
+  M->>M: clearAnalysisOverlays()
+  Note over M: 复位 pickOn? 否（mode 位保留）<br/>复位 measureAtoms=[]、各 overlay[]
+  M->>V: viewer.clear()  %% 清 models + shapes + labels + surfaces
+  M->>V: 重新 addModel / download
+  M->>V: applyStyle()
+  M->>M: if hbondOn computeHBonds(); if contactOn computeContacts()
+  Note over M: 旧 overlay 已被 clear() 与注册表双清空，无残留

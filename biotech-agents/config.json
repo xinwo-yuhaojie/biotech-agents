@@ -1,0 +1,6 @@
+{
+  "llmProvider": "dashscope",
+  "llmApiKey": "",
+  "llmModel": "qwen3.8-flash",
+  "llmBaseUrl": "https://ws-t4k8r6mhgup77p0p.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions"
+}

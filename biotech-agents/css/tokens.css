@@ -1,0 +1,229 @@
+/* ============================================================
+ * css/tokens.css —— 设计令牌（Design Tokens）
+ * ------------------------------------------------------------
+ * 本文件是全站唯一的变量定义源，必须在 css/style.css **之前** 引入。
+ * 命名规范（对齐《设计-v2-增量升级.md》§6.3）：
+ *   颜色-品牌  --green --green-deep --cyan --blue --accent --accent-weak
+ *   颜色-语义  --ok --warn --danger --info
+ *   表面      --bg --bg-alt --surface-1/2/3 --card --card-alt
+ *   文字      --ink --ink-soft --gray --gray-weak --on-accent
+ *   描边      --line --line-strong
+ *   圆角      --radius --radius-sm --radius-lg --radius-pill
+ *   阴影      --shadow --shadow-sm --shadow-lg
+ *   间距      --sp-1 … --sp-6
+ *   动效      --dur-1 --dur-2 --dur-3 --ease
+ *   字号      --fs-xs … --fs-3xl
+ *   层级      --z-nav --z-sticky --z-modal --z-toast
+ *   渐变      --grad
+ * 约定：全站禁止硬编码白色 / 黑色（含 rgba 形式），需要时一律使用
+ *        --surface-1 等表面令牌或本文件内的 hsl() 派生值。
+ * ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- 颜色 · 品牌 ---------- */
+  --green: #1f9d72;
+  --green-deep: #137a57;
+  --green-soft: #d8f2e7;
+  --cyan: #0ea5b7;
+  --cyan-deep: #0b7f8e;
+  --blue: #2f6fed;
+  --accent: var(--green);
+  --accent-weak: #e6f6f0;
+  --accent-ink: var(--green-deep);
+
+  /* ---------- 颜色 · 语义 ---------- */
+  --ok: #16a34a;
+  --ok-weak: hsl(142 62% 94%);
+  --ok-ink: #146c3a;
+  --warn: #c2760c;
+  --warn-weak: hsl(38 92% 94%);
+  --warn-ink: #8a520a;
+  --danger: #d64533;
+  --danger-weak: hsl(8 84% 96%);
+  --danger-ink: #a32b1c;
+  --info: #0369a1;
+  --info-weak: hsl(199 89% 95%);
+  --info-ink: #075985;
+
+  /* ---------- 表面 ---------- */
+  --bg: #f3f8f6;
+  --bg-alt: #eaf3ef;
+  --surface-1: hsl(0 0% 100%);   /* 最高层：卡片 / 弹层 / 弹窗 */
+  --surface-2: #f8fbfa;          /* 次级：分区背景、表头 */
+  --surface-3: #eff6f3;          /* 第三级：代码块、输入框底 */
+  --card: hsl(0 0% 100%);
+  --card-alt: #f9fcfa;
+  --overlay: hsl(160 30% 8% / .58);      /* 通用遮罩 */
+  --overlay-strong: hsl(160 30% 6% / .84);/* 灯箱 / 视频弹层遮罩 */
+  --glass: hsl(0 0% 100% / .82);         /* 导航毛玻璃底色 */
+  --stage: #0f2027;                      /* 3D 画布 / 视频缩略图深色底 */
+  --stage-line: hsl(187 40% 78% / .18);
+  --chat-bg: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-2) 100%);
+  --code-bg: var(--surface-3);
+  --quote-bg: var(--bg-alt);
+  --thumb-bg: linear-gradient(135deg, #eafaf3, #e4f3fb);
+  --skeleton-base: #e4eeea;
+  --skeleton-shine: #f4faf8;
+
+  /* ---------- 文字 ---------- */
+  --ink: #1d2733;
+  --ink-soft: #3a4757;
+  --gray: #5b6776;
+  --gray-weak: #8b98a7;
+  --on-accent: hsl(0 0% 100%);
+  --on-stage: #d9e9ef;
+  --link: var(--green-deep);
+
+  /* ---------- 描边 ---------- */
+  --line: #e1ece7;
+  --line-strong: #c4dbd2;
+  --focus: var(--green);
+  --hero-line: hsl(0 0% 100% / .22);
+
+  /* ---------- 圆角 ---------- */
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  /* ---------- 阴影 ---------- */
+  --shadow-sm: 0 4px 14px hsl(160 40% 20% / .07);
+  --shadow: 0 10px 30px hsl(160 40% 20% / .10);
+  --shadow-lg: 0 24px 60px hsl(160 40% 20% / .18);
+  --shadow-nav: 0 6px 24px hsl(160 40% 20% / .08);
+
+  /* ---------- 间距 ---------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  /* ---------- 字号 / 行高 / 字重 ---------- */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 15px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 21px;
+  --fs-2xl: 26px;
+  --fs-3xl: 40px;
+  --lh-tight: 1.25;
+  --lh-snug: 1.45;
+  --lh-base: 1.7;
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-black: 800;
+
+  /* ---------- 动效 ---------- */
+  --dur-1: 180ms;
+  --dur-2: 240ms;
+  --dur-3: 360ms;
+  --ease: cubic-bezier(.2, .8, .3, 1);
+
+  /* ---------- 层级 ---------- */
+  --z-sticky: 40;
+  --z-nav: 50;
+  --z-modal: 100;
+  --z-toast: 200;
+
+  /* ---------- 渐变 ---------- */
+  --grad: linear-gradient(135deg, var(--green) 0%, var(--cyan) 55%, var(--blue) 100%);
+  --grad-soft: linear-gradient(135deg, var(--surface-2) 0%, var(--bg-alt) 100%);
+  --grad-hero: radial-gradient(1200px 520px at 82% -12%, hsl(217 84% 56% / .55), transparent 60%),
+               radial-gradient(900px 500px at 0% 112%, hsl(187 85% 38% / .50), transparent 55%),
+               linear-gradient(135deg, #0f5f47 0%, #0b6e6e 50%, #1b3f8f 100%);
+  --grad-hl: linear-gradient(90deg, #b6f5d8, #aee9ff);
+
+  /* ---------- 布局 ---------- */
+  --maxw: 1180px;
+  --nav-h: 60px;
+  --controls-h: 0px;
+}
+
+/* ============================================================
+ * 深色模式：覆盖选择器统一为 html[data-theme="dark"]
+ * 基准值对齐《PRD-v2》§4.2 与《设计-v2》§6.3
+ * ============================================================ */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---------- 颜色 · 品牌（提亮以保证对比度） ---------- */
+  --green: #34d399;
+  --green-deep: #6ee7b7;
+  --green-soft: hsl(160 52% 18%);
+  --cyan: #22d3ee;
+  --cyan-deep: #67e8f9;
+  --blue: #60a5fa;
+  --accent: #34d399;
+  --accent-weak: hsl(160 45% 15%);
+  --accent-ink: var(--green-deep);
+
+  /* ---------- 颜色 · 语义 ---------- */
+  --ok: #4ade80;
+  --ok-weak: hsl(142 45% 17%);
+  --ok-ink: #86efac;
+  --warn: #fbbf24;
+  --warn-weak: hsl(38 45% 17%);
+  --warn-ink: #fcd34d;
+  --danger: #f87171;
+  --danger-weak: hsl(8 45% 18%);
+  --danger-ink: #fca5a5;
+  --info: #38bdf8;
+  --info-weak: hsl(199 45% 18%);
+  --info-ink: #7dd3fc;
+
+  /* ---------- 表面 ---------- */
+  --bg: #0b1220;
+  --bg-alt: #0e1728;
+  --surface-1: #111a2b;
+  --surface-2: #0f1829;
+  --surface-3: #16233a;
+  --card: #111a2b;
+  --card-alt: #131e31;
+  --overlay: hsl(222 47% 4% / .66);
+  --overlay-strong: hsl(222 47% 3% / .88);
+  --glass: hsl(222 47% 11% / .80);
+  --stage: #08101c;
+  --stage-line: hsl(187 60% 70% / .16);
+  --chat-bg: linear-gradient(180deg, var(--surface-2) 0%, var(--bg) 100%);
+  --code-bg: var(--surface-3);
+  --quote-bg: var(--bg-alt);
+  --thumb-bg: linear-gradient(135deg, #10233a, #122b36);
+  --skeleton-base: #16233a;
+  --skeleton-shine: #1f2e49;
+
+  /* ---------- 文字 ---------- */
+  --ink: #e6edf7;
+  --ink-soft: #ccd6e4;
+  --gray: #94a3b8;
+  --gray-weak: #6b7a90;
+  --on-accent: #04241b;
+  --on-stage: #cfe3ec;
+  --link: var(--green);
+
+  /* ---------- 描边 ---------- */
+  --line: #1f2c44;
+  --line-strong: #2b3b58;
+  --focus: var(--green);
+  --hero-line: hsl(0 0% 100% / .12);
+
+  /* ---------- 阴影 ---------- */
+  --shadow-sm: 0 4px 14px hsl(222 60% 2% / .40);
+  --shadow: 0 10px 30px hsl(222 60% 2% / .45);
+  --shadow-lg: 0 24px 60px hsl(222 60% 2% / .55);
+  --shadow-nav: 0 6px 24px hsl(222 60% 2% / .45);
+
+  /* ---------- 渐变（低饱和 + 弱化反差） ---------- */
+  --grad: linear-gradient(135deg, var(--green) 0%, var(--cyan) 55%, var(--blue) 100%);
+  --grad-soft: linear-gradient(135deg, var(--surface-2) 0%, var(--bg-alt) 100%);
+  --grad-hero: radial-gradient(1200px 520px at 82% -12%, hsl(217 60% 26% / .55), transparent 62%),
+               radial-gradient(900px 500px at 0% 112%, hsl(187 60% 22% / .50), transparent 58%),
+               linear-gradient(135deg, #0a2018 0%, #0b2530 50%, #131f45 100%);
+  --grad-hl: linear-gradient(90deg, #86efac, #7dd3fc);
+}
